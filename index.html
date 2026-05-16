@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050810">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Capita Finanças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #07091a;
+  --bg2: #0b0e20;
+  --card: rgba(255,255,255,0.04);
+  --border: rgba(255,255,255,0.07);
+  --neon: #c9a96e;
+  --blue: #4a72c4;
+  --violet: #6b82b8;
+  --gold: #c9a96e;
+  --danger: #d97070;
+  --text: #f0f2ff;
+  --dim: #7a84a8;
+  --faint: #3a3f5c;
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Sora', sans-serif; overflow: hidden; }
+
+/* ── SCREENS ── */
+#app { height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.screen { display: none; flex-direction: column; height: 100%; }
+.screen.active { display: flex; }
+
+/* ── BACKGROUND MESH ── */
+.mesh {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(74,114,196,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 80% 80%, rgba(201,169,110,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 60% 30%, rgba(74,114,196,0.04) 0%, transparent 60%);
+}
+
+/* ── LOGIN ── */
+#login-screen {
+  align-items: center; justify-content: center; padding: 40px 32px; gap: 0;
+  background: var(--bg);
+}
+.login-logo {
+  font-family: 'DM Serif Display', serif; font-style: italic;
+  font-size: 52px; color: #c9a96e; letter-spacing: -2px;
+  animation: fadeUp 0.8s ease both;
+}
+.login-tagline {
+  font-size: 15px; color: var(--dim); text-align: center; line-height: 1.6;
+  margin: 12px 0 56px; animation: fadeUp 0.8s 0.15s ease both;
+}
+.btn-google {
+  width: 100%; max-width: 320px; padding: 16px 24px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 100px; color: var(--text); font-family: 'Sora', sans-serif;
+  font-size: 15px; font-weight: 500; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; gap: 12px;
+  transition: all 0.2s; animation: fadeUp 0.8s 0.3s ease both;
+}
+.btn-google:active { transform: scale(0.97); background: rgba(255,255,255,0.1); }
+.btn-google svg { flex-shrink: 0; }
+.login-note {
+  margin-top: 24px; font-size: 11px; color: var(--faint); text-align: center; line-height: 1.6;
+  animation: fadeUp 0.8s 0.45s ease both;
+}
+
+/* ── SETUP KEYS ── */
+#setup-screen { padding: 32px 20px; overflow-y: auto; gap: 16px; background: var(--bg); }
+.setup-title { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); line-height: 1.2; }
+.setup-sub { font-size: 13px; color: var(--dim); line-height: 1.6; }
+.setup-step { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.setup-step-title { font-size: 13px; font-weight: 600; color: var(--gold); margin-bottom: 8px; }
+.setup-step p { font-size: 12px; color: var(--dim); line-height: 1.6; margin-bottom: 10px; }
+.setup-step a { color: var(--blue); }
+.inp { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 11px; outline: none; transition: border-color 0.2s; }
+.inp:focus { border-color: var(--gold); }
+.inp::placeholder { color: var(--faint); }
+.btn-primary { width: 100%; padding: 16px; background: #4a72c4; border: none; border-radius: 100px; color: #ffffff; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 8px; }
+.btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+.btn-secondary { width: 100%; padding: 14px; background: transparent; border: 1px solid var(--border); border-radius: 100px; color: var(--dim); font-family: 'Sora', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+
+/* ── MAIN SHELL ── */
+#main-screen { position: relative; overflow: hidden; }
+.content-area { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 90px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+.content-area::-webkit-scrollbar { display: none; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: absolute; bottom: 16px; left: 16px; right: 16px;
+  background: rgba(9,13,26,0.85); backdrop-filter: blur(24px);
+  border: 1px solid var(--border); border-radius: 100px;
+  display: flex; align-items: center; padding: 10px 8px;
+  z-index: 100; box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 6px 0; background: none; border: none; cursor: pointer;
+  color: var(--faint); transition: color 0.2s; font-size: 9px; font-family: 'Sora', sans-serif;
+  font-weight: 600; letter-spacing: 0.5px;
+}
+.nav-btn.active { color: var(--gold); }
+.nav-btn svg { width: 22px; height: 22px; }
+.nav-fab {
+  width: 52px; height: 52px; border-radius: 100px; flex-shrink: 0;
+  background: linear-gradient(135deg, #4a72c4, #2d5090);
+  border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(74,114,196,0.25); transition: transform 0.2s;
+}
+.nav-fab:active { transform: scale(0.93); }
+
+/* ── TAB PAGES ── */
+.tab-page { display: none; padding: 20px 16px 0; }
+.tab-page.active { display: block; }
+
+/* ── HEADER ── */
+.page-header { padding: 16px 16px 0; display: flex; align-items: center; justify-content: space-between; }
+.header-greeting { font-size: 13px; color: var(--dim); }
+.header-name { font-size: 17px; font-weight: 600; color: var(--text); }
+.avatar { width: 40px; height: 40px; border-radius: 100px; overflow: hidden; border: 2px solid var(--gold); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-placeholder { width: 100%; height: 100%; background: linear-gradient(135deg, #4a72c4, #2d5090); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #050810; }
+
+/* ── SCORE CARD ── */
+.score-card {
+  margin: 16px 16px 0;
+  background: linear-gradient(135deg, rgba(74,114,196,0.10), rgba(201,169,110,0.06));
+  border: 1px solid rgba(201,169,110,0.18); border-radius: var(--radius); padding: 20px;
+  position: relative; overflow: hidden;
+}
+.score-card::before {
+  content: ''; position: absolute; top: -30px; right: -30px;
+  width: 120px; height: 120px; border-radius: 100px;
+  background: radial-gradient(circle, rgba(201,169,110,0.10), transparent 70%);
+}
+.score-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; color: var(--gold); text-transform: uppercase; }
+.score-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 6px; }
+.score-number { font-family: 'DM Serif Display', serif; font-size: 56px; color: var(--gold); line-height: 1; }
+.score-desc { font-size: 13px; color: var(--dim); text-align: right; }
+.score-balance { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
+.balance-label { font-size: 10px; color: var(--faint); letter-spacing: 1px; text-transform: uppercase; }
+.balance-amount { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 500; color: var(--text); margin-top: 2px; }
+.balance-row { display: flex; gap: 16px; margin-top: 12px; }
+.bal-item { flex: 1; }
+.bal-item-label { font-size: 10px; color: var(--faint); letter-spacing: 0.8px; text-transform: uppercase; }
+.bal-item-value { font-family: 'JetBrains Mono', monospace; font-size: 13px; margin-top: 2px; }
+.income { color: var(--gold); }
+.expense { color: var(--danger); }
+
+/* ── GLASS CARD ── */
+.glass { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.section-title { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; color: var(--faint); text-transform: uppercase; margin-bottom: 12px; }
+
+/* ── CATEGORIES ── */
+.cat-list { display: flex; flex-direction: column; gap: 12px; }
+.cat-row { display: flex; align-items: center; gap: 12px; }
+.cat-icon { font-size: 22px; width: 36px; text-align: center; }
+.cat-info { flex: 1; }
+.cat-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.cat-bar-wrap { height: 4px; background: rgba(255,255,255,0.06); border-radius: 100px; margin-top: 5px; overflow: hidden; }
+.cat-bar { height: 100%; border-radius: 100px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+.cat-amount { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text); }
+
+/* ── TRANSACTIONS ── */
+.tx-list { display: flex; flex-direction: column; gap: 1px; }
+.tx-item {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  background: var(--card); border-bottom: 1px solid var(--border); cursor: pointer;
+  transition: background 0.15s;
+}
+.tx-item:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.tx-item:last-child { border-radius: 0 0 var(--radius) var(--radius); border-bottom: none; }
+.tx-item:only-child { border-radius: var(--radius); }
+.tx-item:active { background: rgba(255,255,255,0.07); }
+.tx-emoji { font-size: 24px; width: 40px; text-align: center; }
+.tx-info { flex: 1; min-width: 0; }
+.tx-desc { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-meta { font-size: 11px; color: var(--faint); margin-top: 2px; }
+.tx-amount { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500; text-align: right; }
+.tx-amount.out { color: var(--danger); }
+.tx-amount.in { color: var(--gold); }
+.tx-badge { font-size: 9px; padding: 2px 6px; border-radius: 100px; margin-top: 3px; display: inline-block; }
+.badge-debt { background: rgba(251,191,36,0.15); color: var(--gold); }
+.badge-fixed { background: rgba(74,140,255,0.15); color: var(--blue); }
+
+/* ── DEBTS ── */
+.debt-card { padding: 16px; position: relative; overflow: hidden; }
+.debt-name { font-size: 15px; font-weight: 600; color: var(--text); }
+.debt-original { font-size: 11px; color: var(--faint); margin-top: 2px; }
+.debt-progress { height: 6px; background: rgba(255,255,255,0.06); border-radius: 100px; margin: 12px 0 8px; overflow: hidden; }
+.debt-bar { height: 100%; border-radius: 100px; background: linear-gradient(90deg, #4a72c4, #c9a96e); transition: width 1s ease; }
+.debt-stats { display: flex; justify-content: space-between; }
+.debt-stat-label { font-size: 10px; color: var(--faint); }
+.debt-stat-value { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text); margin-top: 2px; }
+.debt-paid { color: var(--gold); }
+.debt-remaining { color: var(--gold); }
+.btn-pay { background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.3); color: var(--gold); border-radius: 100px; padding: 8px 16px; font-size: 12px; font-weight: 600; font-family: 'Sora', sans-serif; cursor: pointer; margin-top: 12px; transition: all 0.2s; }
+.btn-pay:active { background: rgba(251,191,36,0.2); }
+
+/* ── AI CHAT ── */
+.chat-area { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; -webkit-overflow-scrolling: touch; }
+.chat-area::-webkit-scrollbar { display: none; }
+.msg { max-width: 85%; display: flex; flex-direction: column; gap: 4px; }
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg.ai { align-self: flex-start; align-items: flex-start; }
+.msg-bubble {
+  padding: 12px 16px; border-radius: 20px; font-size: 14px; line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word;
+}
+.msg.user .msg-bubble { background: linear-gradient(135deg, #4a72c4, #2d5090); color: #ffffff; border-radius: 20px 20px 4px 20px; }
+.msg.ai .msg-bubble { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 20px 20px 20px 4px; }
+.msg-time { font-size: 10px; color: var(--faint); }
+.msg-ai-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--gold); font-weight: 600; margin-bottom: 2px; }
+.typing { display: flex; align-items: center; gap: 4px; padding: 14px 16px; }
+.dot { width: 6px; height: 6px; border-radius: 100px; background: var(--dim); animation: bounce 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+.chat-input-area { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-end; background: var(--bg2); }
+.chat-inp {
+  flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+  padding: 12px 16px; color: var(--text); font-family: 'Sora', sans-serif; font-size: 14px;
+  outline: none; resize: none; max-height: 120px; line-height: 1.5; transition: border-color 0.2s;
+}
+.chat-inp:focus { border-color: rgba(74,114,196,0.4); }
+.chat-inp::placeholder { color: var(--faint); }
+.chat-send {
+  width: 44px; height: 44px; border-radius: 100px; flex-shrink: 0;
+  background: #4a72c4; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: transform 0.15s;
+}
+.chat-send:active { transform: scale(0.92); }
+.chat-suggestions { padding: 8px 16px 0; display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.chat-suggestions::-webkit-scrollbar { display: none; }
+.suggestion-chip {
+  flex-shrink: 0; padding: 8px 14px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 100px; font-size: 12px; color: var(--dim); cursor: pointer; white-space: nowrap;
+  transition: all 0.2s; font-family: 'Sora', sans-serif;
+}
+.suggestion-chip:active { background: rgba(74,114,196,0.15); color: var(--blue); border-color: rgba(74,114,196,0.4); }
+
+/* ── UPLOAD ── */
+.upload-zone {
+  border: 2px dashed var(--border); border-radius: var(--radius); padding: 40px 20px;
+  text-align: center; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+}
+.upload-zone.drag { border-color: var(--gold); background: rgba(74,114,196,0.05); }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-icon { font-size: 40px; margin-bottom: 12px; }
+.upload-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.upload-sub { font-size: 12px; color: var(--dim); margin-top: 6px; }
+.bank-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.bank-chip {
+  padding: 8px 16px; border: 1px solid var(--border); border-radius: 100px;
+  font-size: 12px; color: var(--dim); cursor: pointer; transition: all 0.2s;
+  font-family: 'Sora', sans-serif; background: var(--card);
+}
+.bank-chip.selected { border-color: var(--gold); color: var(--gold); background: rgba(74,114,196,0.08); }
+.progress-bar { height: 4px; background: rgba(255,255,255,0.06); border-radius: 100px; overflow: hidden; margin-top: 12px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #4a72c4, #c9a96e); border-radius: 100px; width: 0; transition: width 0.5s ease; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200;
+  display: none; align-items: flex-end; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 28px 28px 0 0; width: 100%; max-width: 480px;
+  padding: 20px 20px 40px; max-height: 85vh; overflow-y: auto;
+  animation: slideUp 0.3s ease;
+}
+.modal-handle { width: 40px; height: 4px; background: var(--faint); border-radius: 100px; margin: 0 auto 20px; }
+.modal-title { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--text); margin-bottom: 16px; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; display: block; }
+.form-select { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: 'Sora', sans-serif; font-size: 14px; outline: none; appearance: none; }
+
+/* ── FILTERS ── */
+.filter-row { display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 12px; }
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-chip {
+  flex-shrink: 0; padding: 7px 14px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 100px; font-size: 12px; color: var(--dim); cursor: pointer;
+  font-family: 'Sora', sans-serif; transition: all 0.2s;
+}
+.filter-chip.active { background: rgba(74,114,196,0.1); border-color: var(--gold); color: var(--gold); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; top: 20px; left: 16px; right: 16px; z-index: 999;
+  background: rgba(9,13,26,0.95); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 14px 16px; font-size: 13px; color: var(--text); display: none;
+  backdrop-filter: blur(20px); box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  animation: slideDown 0.3s ease;
+}
+.toast.show { display: block; }
+.toast.success { border-color: rgba(74,114,196,0.4); }
+.toast.error { border-color: rgba(248,113,113,0.4); }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; }
+
+/* ── UTILS ── */
+.row { display: flex; align-items: center; justify-content: space-between; }
+.gap { display: flex; gap: 8px; }
+.mt8 { margin-top: 8px; }
+.mt12 { margin-top: 12px; }
+.mt16 { margin-top: 16px; }
+.empty { text-align: center; padding: 40px 20px; color: var(--faint); font-size: 14px; }
+.empty-icon { font-size: 36px; margin-bottom: 10px; }
+.loader { text-align: center; padding: 60px; }
+.loader-ring { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 100px; animation: spin 0.8s linear infinite; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<div id="app">
+<div class="mesh"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div class="screen active" id="login-screen">
+  <div class="login-logo">capita finanças</div>
+  <p class="login-tagline">Seu controle financeiro,<br>em outro capita finanças.</p>
+  <button class="btn-google" id="btn-google-login">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    Entrar com Gmail
+  </button>
+  <p class="login-note">Seus dados ficam apenas na sua conta.<br>Não compartilhamos nada com terceiros.</p>
+</div>
+
+<!-- ══════════════ SETUP KEYS ══════════════ -->
+<div class="screen" id="setup-screen">
+  <div style="overflow-y:auto; padding: 32px 20px 40px; flex:1; display:flex; flex-direction:column; gap:16px;">
+    <div>
+      <p class="setup-title">Configuração inicial</p>
+      <p class="setup-sub mt8">Para funcionar, o CAPITA FINANÇAS precisa das chaves do seu projeto Supabase. É rápido e gratuito.</p>
+    </div>
+    <div class="setup-step">
+      <p class="setup-step-title">Passo 1 — Criar conta Supabase</p>
+      <p>Acesse <a href="https://supabase.com" target="_blank">supabase.com</a> → "Start your project" → entre com o Gmail. Crie um projeto novo (nome: nivel, senha qualquer, região: South America).</p>
+    </div>
+    <div class="setup-step">
+      <p class="setup-step-title">Passo 2 — Pegar as chaves</p>
+      <p>No painel do projeto: Settings → API. Copie a <strong style="color:var(--text)">Project URL</strong> e a <strong style="color:var(--text)">anon/public key</strong>.</p>
+    </div>
+    <div class="setup-step">
+      <p class="setup-step-title">Passo 3 — Configurar o login Google</p>
+      <p>No painel: Authentication → Providers → Google → ative e coloque sua Redirect URL: <code style="color:var(--gold);font-size:10px">window.location.origin</code>. (Pode pular por agora e usar só e-mail/senha.)</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project URL</label>
+      <input class="inp" id="supa-url" placeholder="https://xxxx.supabase.co" type="url">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Anon/Public Key</label>
+      <input class="inp" id="supa-key" placeholder="eyJhbGci..." type="text">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Chave OpenAI (para o assistente IA)</label>
+      <input class="inp" id="openai-key" placeholder="sk-..." type="text">
+      <p style="font-size:11px;color:var(--faint);margin-top:6px;">Opcional. Sem ela o assistente funciona em modo offline limitado. Obtenha em <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--blue)">platform.openai.com</a></p>
+    </div>
+    <button class="btn-primary" id="btn-save-keys">Salvar e continuar</button>
+    <button class="btn-secondary" id="btn-demo-mode">Usar em modo demo (sem banco)</button>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="screen" id="main-screen">
+
+  <!-- DASHBOARD TAB -->
+  <div class="content-area" id="tab-home" style="display:block;">
+    <div class="page-header">
+      <div>
+        <p class="header-greeting" id="greeting">Bom dia</p>
+        <p class="header-name" id="user-name">Carregando...</p>
+      </div>
+      <div class="avatar" id="avatar-wrap">
+        <div class="avatar-placeholder" id="avatar-initials">?</div>
+      </div>
+    </div>
+
+    <div class="score-card mt12" style="margin-left:16px;margin-right:16px;">
+      <p class="score-label">Score Financeiro</p>
+      <div class="score-row">
+        <span class="score-number" id="dash-score">—</span>
+        <span class="score-desc" id="dash-score-label" style="color:var(--dim)">calculando...</span>
+      </div>
+      <div class="score-balance">
+        <p class="balance-label">Saldo atual estimado</p>
+        <p class="balance-amount" id="dash-balance">R$ —</p>
+        <div class="balance-row">
+          <div class="bal-item">
+            <p class="bal-item-label">Entradas</p>
+            <p class="bal-item-value income" id="dash-income">R$ —</p>
+          </div>
+          <div class="bal-item">
+            <p class="bal-item-label">Saídas</p>
+            <p class="bal-item-value expense" id="dash-expense">R$ —</p>
+          </div>
+          <div class="bal-item">
+            <p class="bal-item-label">Dívidas</p>
+            <p class="bal-item-value" style="color:var(--gold)" id="dash-debts">R$ —</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding: 20px 16px 0;">
+      <p class="section-title">Categorias do mês</p>
+      <div class="cat-list" id="cat-list"><div class="loader"><div class="loader-ring"></div></div></div>
+    </div>
+
+    <div style="padding: 20px 16px 0;">
+      <div class="row mt0">
+        <p class="section-title" style="margin:0">Últimas transações</p>
+        <span style="font-size:12px;color:var(--blue);cursor:pointer" onclick="switchTab('transactions')">Ver todas</span>
+      </div>
+      <div class="mt12" id="dash-tx-list"><div class="loader"><div class="loader-ring"></div></div></div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS TAB -->
+  <div class="content-area" id="tab-transactions" style="display:none;">
+    <div style="padding:20px 16px 0;">
+      <p class="section-title">Histórico</p>
+      <div class="filter-row" id="tx-filter-row">
+        <div class="filter-chip active" data-filter="all">Todas</div>
+        <div class="filter-chip" data-filter="income">Entradas</div>
+        <div class="filter-chip" data-filter="expense">Saídas</div>
+        <div class="filter-chip" data-filter="debt">Dívidas</div>
+      </div>
+      <div id="tx-list-full"><div class="loader"><div class="loader-ring"></div></div></div>
+    </div>
+  </div>
+
+  <!-- DEBTS TAB -->
+  <div class="content-area" id="tab-debts" style="display:none;">
+    <div style="padding:20px 16px 0;">
+      <div class="row">
+        <p class="section-title" style="margin:0">Dívidas</p>
+        <button onclick="openDebtModal()" style="background:rgba(74,114,196,0.1);border:1px solid rgba(74,114,196,0.3);color:var(--gold);border-radius:100px;padding:6px 14px;font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">+ Nova</button>
+      </div>
+      <div class="mt12" id="debt-list"><div class="loader"><div class="loader-ring"></div></div></div>
+    </div>
+  </div>
+
+  <!-- AI CHAT TAB -->
+  <div id="tab-ai" style="display:none; flex-direction:column; height:100%; overflow:hidden;">
+    <div style="padding:16px 16px 0; flex-shrink:0;">
+      <p class="section-title">Assistente IA</p>
+    </div>
+    <div class="chat-suggestions" id="chat-suggestions">
+      <div class="suggestion-chip" onclick="sendSuggestion(this)">Quanto gastei este mês?</div>
+      <div class="suggestion-chip" onclick="sendSuggestion(this)">Adicionar gasto de R$ 150 em alimentação hoje</div>
+      <div class="suggestion-chip" onclick="sendSuggestion(this)">Tenho dívida de R$ 30.000 no Santander</div>
+      <div class="suggestion-chip" onclick="sendSuggestion(this)">Qual meu saldo atual?</div>
+      <div class="suggestion-chip" onclick="sendSuggestion(this)">Paguei R$ 500 da minha dívida</div>
+      <div class="suggestion-chip" onclick="sendSuggestion(this)">Entrou salário de R$ 5.000</div>
+    </div>
+    <div class="chat-area" id="chat-area">
+      <div class="msg ai">
+        <div class="msg-ai-label">✦ CAPITA FINANÇAS IA</div>
+        <div class="msg-bubble">Olá! Sou o assistente do CAPITA FINANÇAS. Posso ajudar você a:\n\n• Registrar transações ("saiu R$ 180 em supermercado")\n• Gerenciar dívidas e pagamentos\n• Analisar seus gastos\n• Responder perguntas sobre suas finanças\n\nComo posso ajudar?</div>
+        <span class="msg-time">agora</span>
+      </div>
+    </div>
+    <div class="chat-input-area" style="flex-shrink:0;">
+      <textarea class="chat-inp" id="chat-input" placeholder="Digite aqui ou descreva um gasto..." rows="1" oninput="autoResize(this)" onkeydown="chatKeyDown(event)"></textarea>
+      <button class="chat-send" onclick="sendChat()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- UPLOAD TAB -->
+  <div class="content-area" id="tab-upload" style="display:none;">
+    <div style="padding:20px 16px 0;">
+      <p class="section-title">Importar extrato</p>
+      <p style="font-size:13px;color:var(--dim);margin-bottom:16px;line-height:1.6;">Suba extratos bancários (PDF ou CSV) e vou categorizar automaticamente.</p>
+
+      <p style="font-size:11px;font-weight:600;letter-spacing:1px;color:var(--faint);text-transform:uppercase;margin-bottom:10px;">Seu banco</p>
+      <div class="bank-chips">
+        <div class="bank-chip selected" data-bank="nubank">💜 Nubank</div>
+        <div class="bank-chip" data-bank="bradesco">🔴 Bradesco</div>
+        <div class="bank-chip" data-bank="itau">🟠 Itaú</div>
+        <div class="bank-chip" data-bank="santander">🔴 Santander</div>
+        <div class="bank-chip" data-bank="inter">🟠 Inter</div>
+        <div class="bank-chip" data-bank="c6">⚫ C6</div>
+        <div class="bank-chip" data-bank="other">🏦 Outro</div>
+      </div>
+
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="file-input" accept=".pdf,.csv,.ofx,.xlsx" multiple>
+        <div class="upload-icon">📄</div>
+        <p class="upload-title">Toque para selecionar arquivo</p>
+        <p class="upload-sub">PDF, CSV ou OFX · até 1 ano</p>
+      </div>
+
+      <div id="upload-progress" style="display:none;" class="glass mt12" style="padding:16px;">
+        <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;">
+          <div style="width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:100px;" class="spin"></div>
+          <span style="font-size:13px;color:var(--dim);" id="upload-status">Processando...</span>
+        </div>
+        <div class="progress-bar" style="margin:0 16px 14px;">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="upload-result" style="display:none;" class="glass mt12">
+        <div style="padding:16px;">
+          <p style="font-size:14px;font-weight:600;color:var(--gold);" id="result-title"></p>
+          <p style="font-size:12px;color:var(--dim);margin-top:4px;" id="result-sub"></p>
+        </div>
+      </div>
+
+      <div class="glass mt16" style="padding:14px 16px;">
+        <p style="font-size:11px;color:var(--faint);line-height:1.6;">🔒 Seus extratos são processados e descartados. Apenas as transações identificadas ficam salvos no seu banco de dados, que só você acessa.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('home')" id="nav-home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      Início
+    </button>
+    <button class="nav-btn" onclick="switchTab('transactions')" id="nav-transactions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Histórico
+    </button>
+    <button class="nav-fab" onclick="switchTab('upload')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19,12 12,5 5,12"/></svg>
+    </button>
+    <button class="nav-btn" onclick="switchTab('debts')" id="nav-debts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Dívidas
+    </button>
+    <button class="nav-btn" onclick="switchTab('ai')" id="nav-ai">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      IA
+    </button>
+  </nav>
+</div>
+
+</div><!-- /app -->
+
+<!-- ══════ MODAL NOVA TRANSAÇÃO ══════ -->
+<div class="modal-overlay" id="tx-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <p class="modal-title">Nova transação</p>
+    <div class="form-group">
+      <label class="form-label">Tipo</label>
+      <select class="form-select" id="tx-type">
+        <option value="expense">Saída / Gasto</option>
+        <option value="income">Entrada / Receita</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descrição</label>
+      <input class="inp" id="tx-desc" placeholder="Ex: Supermercado, Salário...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Valor (R$)</label>
+      <input class="inp" id="tx-amount" type="number" placeholder="0,00" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Data</label>
+      <input class="inp" id="tx-date" type="date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoria</label>
+      <select class="form-select" id="tx-category">
+        <option value="food">🍔 Alimentação</option>
+        <option value="transport">🚗 Transporte</option>
+        <option value="health">💊 Saúde</option>
+        <option value="education">📚 Educação</option>
+        <option value="housing">🏠 Moradia</option>
+        <option value="entertainment">🎮 Lazer</option>
+        <option value="salary">💼 Salário</option>
+        <option value="investment">📈 Investimento</option>
+        <option value="other">📦 Outros</option>
+      </select>
+    </div>
+    <button class="btn-primary mt12" onclick="saveTx()">Salvar</button>
+    <button class="btn-secondary mt8" onclick="closeModal('tx-modal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ══════ MODAL NOVA DÍVIDA ══════ -->
+<div class="modal-overlay" id="debt-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <p class="modal-title">Nova dívida</p>
+    <div class="form-group">
+      <label class="form-label">Nome / Credor</label>
+      <input class="inp" id="debt-name" placeholder="Ex: Santander, Cartão Nubank...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Valor total da dívida (R$)</label>
+      <input class="inp" id="debt-total" type="number" placeholder="30000" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quanto já foi pago (R$)</label>
+      <input class="inp" id="debt-paid" type="number" placeholder="0" inputmode="decimal" value="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Observação</label>
+      <input class="inp" id="debt-note" placeholder="Ex: Acordo feito em Mai/2025...">
+    </div>
+    <button class="btn-primary mt12" onclick="saveDebt()">Salvar dívida</button>
+    <button class="btn-secondary mt8" onclick="closeModal('debt-modal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ══════ MODAL PAGAR DÍVIDA ══════ -->
+<div class="modal-overlay" id="pay-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <p class="modal-title" id="pay-modal-title">Registrar pagamento</p>
+    <div class="form-group">
+      <label class="form-label">Valor pago agora (R$)</label>
+      <input class="inp" id="pay-amount" type="number" placeholder="0,00" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Observação</label>
+      <input class="inp" id="pay-note" placeholder="Ex: Parcela de Junho...">
+    </div>
+    <button class="btn-primary mt12" onclick="confirmPayment()">Confirmar pagamento</button>
+    <button class="btn-secondary mt8" onclick="closeModal('pay-modal')">Cancelar</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════
+const STORAGE_KEY = 'nivel_config';
+const DEMO_KEY = 'nivel_demo_data';
+
+let supabase = null;
+let currentUser = null;
+let demoMode = false;
+let openaiKey = null;
+let currentDebtId = null;
+let txFilter = 'all';
+
+// Demo data
+let demoData = {
+  transactions: [],
+  debts: []
+};
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+window.addEventListener('load', async () => {
+  // Auto-config
+  if (!localStorage.getItem('nivel_config')) {
+    localStorage.setItem('nivel_config', JSON.stringify({
+      url: 'https://bajmfdqpitgcbdsmsflk.supabase.co',
+      key: 'sb_publishable_dVItEVKgH3RWjA51Y49ilA_tnOZCaLq'
+    }));
+  }
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const cfg = JSON.parse(saved);
+    if (cfg.demo) {
+      demoMode = true;
+      const dd = localStorage.getItem(DEMO_KEY);
+      if (dd) demoData = JSON.parse(dd);
+      showScreen('main-screen');
+      setDemoUser();
+      loadDashboard();
+      return;
+    }
+    if (cfg.url && cfg.key) {
+      openaiKey = cfg.openaiKey || null;
+      initSupabase(cfg.url, cfg.key);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        showScreen('main-screen');
+        loadDashboard();
+        return;
+      }
+      showScreen('login-screen');
+      return;
+    }
+  }
+  showScreen('setup-screen');
+});
+
+function initSupabase(url, key) {
+  supabase = window.supabase.createClient(url, key);
+}
+
+// ══════════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  SETUP
+// ══════════════════════════════════════════════
+document.getElementById('btn-save-keys').addEventListener('click', () => {
+  const url = document.getElementById('supa-url').value.trim();
+  const key = document.getElementById('supa-key').value.trim();
+  const oai = document.getElementById('openai-key').value.trim();
+  if (!url || !key) { toast('Preencha URL e chave do Supabase', 'error'); return; }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ url, key, openaiKey: oai }));
+  openaiKey = oai || null;
+  initSupabase(url, key);
+  ensureSchema().then(() => {
+    showScreen('login-screen');
+    toast('Configurado! Faça login com o Gmail.', 'success');
+  });
+});
+
+document.getElementById('btn-demo-mode').addEventListener('click', () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ demo: true }));
+  demoMode = true;
+  seedDemoData();
+  showScreen('main-screen');
+  setDemoUser();
+  loadDashboard();
+  toast('Modo demo ativado 🎉', 'success');
+});
+
+function setDemoUser() {
+  document.getElementById('greeting').textContent = greeting();
+  document.getElementById('user-name').textContent = 'Demo';
+  document.getElementById('avatar-initials').textContent = 'D';
+}
+
+function seedDemoData() {
+  const now = new Date();
+  demoData.transactions = [
+    { id: '1', type: 'income', description: 'Salário', amount: 5800, category: 'salary', date: fmt(new Date(now.getFullYear(), now.getMonth(), 5)), created_at: new Date().toISOString() },
+    { id: '2', type: 'expense', description: 'Supermercado', amount: 420, category: 'food', date: fmt(new Date(now.getFullYear(), now.getMonth(), 8)), created_at: new Date().toISOString() },
+    { id: '3', type: 'expense', description: 'Uber', amount: 85, category: 'transport', date: fmt(new Date(now.getFullYear(), now.getMonth(), 10)), created_at: new Date().toISOString() },
+    { id: '4', type: 'expense', description: 'Farmácia', amount: 130, category: 'health', date: fmt(new Date(now.getFullYear(), now.getMonth(), 12)), created_at: new Date().toISOString() },
+    { id: '5', type: 'expense', description: 'Netflix + Spotify', amount: 65, category: 'entertainment', date: fmt(new Date(now.getFullYear(), now.getMonth(), 1)), created_at: new Date().toISOString() },
+    { id: '6', type: 'expense', description: 'Aluguel', amount: 1800, category: 'housing', date: fmt(new Date(now.getFullYear(), now.getMonth(), 3)), created_at: new Date().toISOString() },
+  ];
+  demoData.debts = [
+    { id: 'd1', name: 'Santander — Acordo', total_amount: 30000, paid_amount: 1800, note: 'Acordo feito Mai/2025', created_at: new Date().toISOString() }
+  ];
+  saveDemoData();
+}
+
+function saveDemoData() {
+  localStorage.setItem(DEMO_KEY, JSON.stringify(demoData));
+}
+
+function fmt(d) { return d.toISOString().split('T')[0]; }
+
+// ══════════════════════════════════════════════
+//  GOOGLE LOGIN
+// ══════════════════════════════════════════════
+document.getElementById('btn-google-login').addEventListener('click', async () => {
+  if (!supabase) { showScreen('setup-screen'); return; }
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.href }
+  });
+  if (error) toast('Erro no login: ' + error.message, 'error');
+});
+
+// Listen auth change
+async function checkAuth() {
+  if (!supabase) return;
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (session) {
+      currentUser = session.user;
+      showScreen('main-screen');
+      loadUserHeader();
+      loadDashboard();
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+//  SCHEMA ENSURE (cria tabelas se não existir)
+// ══════════════════════════════════════════════
+async function ensureSchema() {
+  if (!supabase) return;
+  // Attempt simple upsert to check if tables exist — if not, user needs to run SQL
+  // We'll show guide toast
+  try {
+    await supabase.from('transactions').select('id').limit(1);
+  } catch {
+    toast('Execute o SQL de setup no Supabase (ver documentação)', 'error');
+  }
+}
+
+// ══════════════════════════════════════════════
+//  HEADER
+// ══════════════════════════════════════════════
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Bom dia';
+  if (h < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+function loadUserHeader() {
+  if (!currentUser) return;
+  document.getElementById('greeting').textContent = greeting();
+  const name = currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'Você';
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('avatar-initials').textContent = name[0].toUpperCase();
+  const avatarUrl = currentUser.user_metadata?.avatar_url;
+  if (avatarUrl) {
+    document.getElementById('avatar-wrap').innerHTML = `<img src="${avatarUrl}" alt="avatar">`;
+  }
+}
+
+// ══════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════
+async function loadDashboard() {
+  loadUserHeader();
+  const txs = await fetchTransactions();
+  const debts = await fetchDebts();
+
+  // Summary
+  const now = new Date();
+  const monthTxs = txs.filter(t => {
+    const d = new Date(t.date || t.created_at);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+
+  const income = monthTxs.filter(t => t.type === 'income').reduce((a, t) => a + t.amount, 0);
+  const expense = monthTxs.filter(t => t.type === 'expense').reduce((a, t) => a + t.amount, 0);
+  const totalDebt = debts.reduce((a, d) => a + (d.total_amount - d.paid_amount), 0);
+  const balance = income - expense;
+  const score = calcScore(income, expense, totalDebt);
+
+  document.getElementById('dash-score').textContent = score;
+  document.getElementById('dash-score-label').textContent = scoreLabel(score);
+  document.getElementById('dash-score-label').style.color = scoreColor(score);
+  document.getElementById('dash-balance').textContent = brl(balance);
+  document.getElementById('dash-income').textContent = brl(income);
+  document.getElementById('dash-expense').textContent = brl(expense);
+  document.getElementById('dash-debts').textContent = brl(totalDebt);
+
+  renderCategories(monthTxs);
+  renderDashTx(txs.slice(0, 5));
+  loadTransactionsList(txs);
+  renderDebts(debts);
+}
+
+function calcScore(income, expense, debt) {
+  if (income === 0) return 50;
+  let s = 100;
+  const ratio = expense / income;
+  if (ratio > 1) s -= 40;
+  else if (ratio > 0.8) s -= 25;
+  else if (ratio > 0.6) s -= 10;
+  if (debt > 0) s -= Math.min(30, Math.round((debt / (income * 12)) * 30));
+  return Math.max(0, Math.min(100, Math.round(s)));
+}
+
+function scoreLabel(s) {
+  if (s >= 80) return 'Em excelência ✦';
+  if (s >= 60) return 'Sob controle';
+  if (s >= 40) return 'Atenção necessária';
+  return 'Situação crítica';
+}
+
+function scoreColor(s) {
+  if (s >= 80) return '#c9a96e';
+  if (s >= 60) return 'var(--blue)';
+  if (s >= 40) return 'var(--gold)';
+  return 'var(--danger)';
+}
+
+const catMeta = {
+  food: { emoji: '🍔', name: 'Alimentação', color: '#f87171' },
+  transport: { emoji: '🚗', name: 'Transporte', color: '#fbbf24' },
+  health: { emoji: '💊', name: 'Saúde', color: '#34d399' },
+  education: { emoji: '📚', name: 'Educação', color: '#60a5fa' },
+  housing: { emoji: '🏠', name: 'Moradia', color: '#a78bfa' },
+  entertainment: { emoji: '🎮', name: 'Lazer', color: '#f472b6' },
+  salary: { emoji: '💼', name: 'Salário', color: '#4a72c4' },
+  investment: { emoji: '📈', name: 'Investimento', color: '#4a8cff' },
+  other: { emoji: '📦', name: 'Outros', color: '#8892c8' },
+};
+
+function renderCategories(txs) {
+  const expenses = txs.filter(t => t.type === 'expense');
+  const total = expenses.reduce((a, t) => a + t.amount, 0);
+  const byCategory = {};
+  expenses.forEach(t => { byCategory[t.category] = (byCategory[t.category] || 0) + t.amount; });
+
+  if (Object.keys(byCategory).length === 0) {
+    document.getElementById('cat-list').innerHTML = '<p class="empty"><span class="empty-icon">📊</span><br>Nenhum gasto este mês</p>';
+    return;
+  }
+
+  const sorted = Object.entries(byCategory).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  document.getElementById('cat-list').innerHTML = sorted.map(([cat, amount]) => {
+    const m = catMeta[cat] || catMeta.other;
+    const pct = total ? Math.round((amount / total) * 100) : 0;
+    return `
+      <div class="cat-row">
+        <span class="cat-icon">${m.emoji}</span>
+        <div class="cat-info">
+          <span class="cat-name">${m.name}</span>
+          <div class="cat-bar-wrap"><div class="cat-bar" style="width:${pct}%;background:${m.color}"></div></div>
+        </div>
+        <span class="cat-amount">${brl(amount)}</span>
+      </div>`;
+  }).join('');
+}
+
+function txCard(t) {
+  const m = catMeta[t.category] || catMeta.other;
+  const isIncome = t.type === 'income';
+  const d = new Date(t.date || t.created_at);
+  const dateStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+  return `
+    <div class="tx-item">
+      <span class="tx-emoji">${m.emoji}</span>
+      <div class="tx-info">
+        <p class="tx-desc">${t.description}</p>
+        <p class="tx-meta">${dateStr} · ${m.name}</p>
+      </div>
+      <div style="text-align:right">
+        <p class="tx-amount ${isIncome ? 'in' : 'out'}">${isIncome ? '+' : '-'}${brl(t.amount)}</p>
+      </div>
+    </div>`;
+}
+
+function renderDashTx(txs) {
+  const el = document.getElementById('dash-tx-list');
+  if (!txs.length) { el.innerHTML = '<p class="empty"><span class="empty-icon">📋</span><br>Sem transações ainda</p>'; return; }
+  el.innerHTML = txs.map(txCard).join('');
+}
+
+// ══════════════════════════════════════════════
+//  TRANSACTIONS
+// ══════════════════════════════════════════════
+async function fetchTransactions() {
+  if (demoMode) return demoData.transactions.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  if (!supabase || !currentUser) return [];
+  try {
+    const { data, error } = await supabase.from('transactions').select('*').eq('user_id', currentUser.id).order('date', { ascending: false }).limit(200);
+    if (error) throw error;
+    return data || [];
+  } catch { return []; }
+}
+
+function loadTransactionsList(txs) {
+  const filtered = txFilter === 'all' ? txs : txFilter === 'debt' ? txs.filter(t => t.is_debt) : txs.filter(t => t.type === txFilter);
+  const el = document.getElementById('tx-list-full');
+  if (!filtered.length) { el.innerHTML = '<p class="empty"><span class="empty-icon">📋</span><br>Nenhuma transação encontrada</p>'; return; }
+  el.innerHTML = filtered.map(txCard).join('');
+}
+
+document.getElementById('tx-filter-row').addEventListener('click', async e => {
+  const chip = e.target.closest('.filter-chip');
+  if (!chip) return;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  txFilter = chip.dataset.filter;
+  const txs = await fetchTransactions();
+  loadTransactionsList(txs);
+});
+
+async function saveTx() {
+  const type = document.getElementById('tx-type').value;
+  const desc = document.getElementById('tx-desc').value.trim();
+  const amount = parseFloat(document.getElementById('tx-amount').value);
+  const date = document.getElementById('tx-date').value;
+  const category = document.getElementById('tx-category').value;
+  if (!desc || !amount || !date) { toast('Preencha todos os campos', 'error'); return; }
+
+  if (demoMode) {
+    demoData.transactions.unshift({ id: Date.now().toString(), type, description: desc, amount, date, category, created_at: new Date().toISOString() });
+    saveDemoData();
+  } else {
+    const { error } = await supabase.from('transactions').insert({ user_id: currentUser.id, type, description: desc, amount, date, category });
+    if (error) { toast('Erro ao salvar: ' + error.message, 'error'); return; }
+  }
+
+  closeModal('tx-modal');
+  toast('Transação salva ✓', 'success');
+  loadDashboard();
+}
+
+// ══════════════════════════════════════════════
+//  DEBTS
+// ══════════════════════════════════════════════
+async function fetchDebts() {
+  if (demoMode) return demoData.debts;
+  if (!supabase || !currentUser) return [];
+  try {
+    const { data, error } = await supabase.from('debts').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  } catch { return []; }
+}
+
+function renderDebts(debts) {
+  const el = document.getElementById('debt-list');
+  if (!debts.length) {
+    el.innerHTML = `<div class="glass"><p class="empty" style="padding:32px"><span class="empty-icon">🎉</span><br>Nenhuma dívida registrada.<br><span style="font-size:12px;color:var(--faint)">Se tiver, adicione acima para acompanhar.</span></p></div>`;
+    return;
+  }
+  el.innerHTML = debts.map(d => {
+    const remaining = d.total_amount - d.paid_amount;
+    const pct = Math.round((d.paid_amount / d.total_amount) * 100);
+    const paid = pct >= 100;
+    return `
+      <div class="glass debt-card mt12">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div>
+            <p class="debt-name">${d.name}</p>
+            <p class="debt-original">Total original: ${brl(d.total_amount)}</p>
+            ${d.note ? `<p style="font-size:11px;color:var(--faint);margin-top:2px">${d.note}</p>` : ''}
+          </div>
+          ${paid ? '<span style="background:rgba(74,114,196,0.15);color:var(--gold);font-size:11px;font-weight:700;padding:4px 10px;border-radius:100px">QUITADA ✓</span>' : ''}
+        </div>
+        <div class="debt-progress"><div class="debt-bar" style="width:${pct}%"></div></div>
+        <div class="debt-stats">
+          <div><p class="debt-stat-label">Pago</p><p class="debt-stat-value debt-paid">${brl(d.paid_amount)}</p></div>
+          <div style="text-align:center"><p class="debt-stat-label">Progresso</p><p class="debt-stat-value" style="color:var(--text)">${pct}%</p></div>
+          <div style="text-align:right"><p class="debt-stat-label">Restante</p><p class="debt-stat-value debt-remaining">${brl(remaining)}</p></div>
+        </div>
+        ${!paid ? `<button class="btn-pay" onclick="openPayModal('${d.id}','${d.name}')">💳 Registrar pagamento</button>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function openDebtModal() { openModal('debt-modal'); }
+
+async function saveDebt() {
+  const name = document.getElementById('debt-name').value.trim();
+  const total = parseFloat(document.getElementById('debt-total').value);
+  const paid = parseFloat(document.getElementById('debt-paid').value) || 0;
+  const note = document.getElementById('debt-note').value.trim();
+  if (!name || !total) { toast('Nome e valor são obrigatórios', 'error'); return; }
+
+  if (demoMode) {
+    demoData.debts.unshift({ id: Date.now().toString(), name, total_amount: total, paid_amount: paid, note, created_at: new Date().toISOString() });
+    saveDemoData();
+  } else {
+    const { error } = await supabase.from('debts').insert({ user_id: currentUser.id, name, total_amount: total, paid_amount: paid, note });
+    if (error) { toast('Erro: ' + error.message, 'error'); return; }
+  }
+
+  closeModal('debt-modal');
+  toast('Dívida registrada ✓', 'success');
+  loadDashboard();
+}
+
+function openPayModal(id, name) {
+  currentDebtId = id;
+  document.getElementById('pay-modal-title').textContent = `Pagar — ${name}`;
+  document.getElementById('pay-amount').value = '';
+  document.getElementById('pay-note').value = '';
+  openModal('pay-modal');
+}
+
+async function confirmPayment() {
+  const amount = parseFloat(document.getElementById('pay-amount').value);
+  const note = document.getElementById('pay-note').value.trim();
+  if (!amount || amount <= 0) { toast('Valor inválido', 'error'); return; }
+
+  if (demoMode) {
+    const d = demoData.debts.find(x => x.id === currentDebtId);
+    if (d) { d.paid_amount += amount; if (note) d.note = note; }
+    saveDemoData();
+    // Also add transaction
+    demoData.transactions.unshift({ id: Date.now().toString(), type: 'expense', description: `Pagamento — ${d?.name}`, amount, date: fmt(new Date()), category: 'other', created_at: new Date().toISOString() });
+    saveDemoData();
+  } else {
+    const debts = await fetchDebts();
+    const d = debts.find(x => x.id === currentDebtId);
+    if (!d) return;
+    const newPaid = d.paid_amount + amount;
+    const { error } = await supabase.from('debts').update({ paid_amount: newPaid, note: note || d.note }).eq('id', currentDebtId);
+    if (error) { toast('Erro: ' + error.message, 'error'); return; }
+    await supabase.from('transactions').insert({ user_id: currentUser.id, type: 'expense', description: `Pagamento — ${d.name}`, amount, date: fmt(new Date()), category: 'other' });
+  }
+
+  closeModal('pay-modal');
+  toast(`Pagamento de ${brl(amount)} registrado ✓`, 'success');
+  loadDashboard();
+}
+
+// ══════════════════════════════════════════════
+//  UPLOAD
+// ══════════════════════════════════════════════
+document.querySelectorAll('.bank-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.bank-chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+  });
+});
+
+document.getElementById('file-input').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  await processUpload(file);
+});
+
+async function processUpload(file) {
+  const bank = document.querySelector('.bank-chip.selected')?.dataset.bank || 'other';
+  const prog = document.getElementById('upload-progress');
+  const fill = document.getElementById('progress-fill');
+  const status = document.getElementById('upload-status');
+  const result = document.getElementById('upload-result');
+
+  prog.style.display = 'block';
+  result.style.display = 'none';
+
+  const steps = [
+    ['Lendo arquivo...', 20],
+    ['Identificando transações...', 50],
+    ['Categorizando gastos...', 75],
+    ['Salvando no banco...', 90],
+  ];
+
+  for (const [msg, pct] of steps) {
+    status.textContent = msg;
+    fill.style.width = pct + '%';
+    await sleep(600);
+  }
+
+  try {
+    // Parse CSV or read text from file
+    const text = await file.text().catch(() => null);
+    let imported = 0;
+
+    if (openaiKey && text) {
+      // Use OpenAI to parse
+      const parsed = await parseWithAI(text, bank, file.name);
+      if (parsed && parsed.length > 0) {
+        for (const tx of parsed) {
+          if (demoMode) {
+            demoData.transactions.push({ id: Date.now().toString() + Math.random(), ...tx, created_at: new Date().toISOString() });
+          } else if (supabase && currentUser) {
+            await supabase.from('transactions').insert({ user_id: currentUser.id, ...tx });
+          }
+          imported++;
+        }
+        if (demoMode) saveDemoData();
+      }
+    } else {
+      // Fallback: simple CSV parse
+      if (text && file.name.endsWith('.csv')) {
+        const lines = text.split('\n').filter(l => l.trim());
+        for (const line of lines.slice(1, 21)) {
+          const parts = line.split(',');
+          if (parts.length >= 3) {
+            const amount = parseFloat(parts[2]?.replace(/[^0-9.-]/g, '') || '0');
+            if (amount && parts[1]) {
+              const tx = { type: amount < 0 ? 'expense' : 'income', description: parts[1].replace(/"/g, '').trim(), amount: Math.abs(amount), date: parts[0]?.trim() || fmt(new Date()), category: 'other' };
+              if (demoMode) { demoData.transactions.push({ id: Date.now().toString() + Math.random(), ...tx, created_at: new Date().toISOString() }); imported++; }
+              else if (supabase && currentUser) { await supabase.from('transactions').insert({ user_id: currentUser.id, ...tx }); imported++; }
+            }
+          }
+        }
+        if (demoMode) saveDemoData();
+      } else {
+        imported = 0;
+      }
+    }
+
+    fill.style.width = '100%';
+    status.textContent = 'Concluído!';
+    await sleep(300);
+    prog.style.display = 'none';
+    result.style.display = 'block';
+
+    if (imported > 0) {
+      document.getElementById('result-title').textContent = `✓ ${imported} transações importadas`;
+      document.getElementById('result-sub').textContent = `Banco: ${bank} · Arquivo: ${file.name}`;
+      document.getElementById('result-title').style.color = '#c9a96e';
+      loadDashboard();
+    } else {
+      document.getElementById('result-title').textContent = 'Arquivo processado';
+      document.getElementById('result-sub').textContent = openaiKey ? 'Nenhuma transação encontrada no formato esperado.' : 'Para extrair automaticamente de PDFs, adicione sua chave OpenAI nas configurações.';
+      document.getElementById('result-title').style.color = 'var(--gold)';
+    }
+  } catch (err) {
+    prog.style.display = 'none';
+    toast('Erro ao processar arquivo: ' + err.message, 'error');
+  }
+}
+
+async function parseWithAI(text, bank, filename) {
+  try {
+    const prompt = `Você é um parser financeiro. Analise este extrato bancário (banco: ${bank}, arquivo: ${filename}) e extraia as transações.
+    
+Retorne APENAS um JSON válido no formato:
+[{"type":"expense","description":"nome do gasto","amount":100.00,"date":"2025-05-10","category":"food|transport|health|education|housing|entertainment|salary|investment|other"}]
+
+Use "income" para entradas/créditos e "expense" para saídas/débitos.
+Amount sempre positivo.
+
+Extrato:
+${text.slice(0, 3000)}`;
+
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${openaiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }], temperature: 0 })
+    });
+    const data = await res.json();
+    const content = data.choices?.[0]?.message?.content || '[]';
+    return JSON.parse(content.replace(/```json|```/g, '').trim());
+  } catch { return []; }
+}
+
+// ══════════════════════════════════════════════
+//  AI CHAT
+// ══════════════════════════════════════════════
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  inp.style.height = 'auto';
+  addMessage('user', text);
+  await processAIMessage(text);
+}
+
+function sendSuggestion(el) {
+  document.getElementById('chat-input').value = el.textContent;
+  sendChat();
+}
+
+function chatKeyDown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+function addMessage(role, text) {
+  const area = document.getElementById('chat-area');
+  const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  if (role === 'ai') {
+    div.innerHTML = `<div class="msg-ai-label">✦ CAPITA FINANÇAS IA</div><div class="msg-bubble">${text.replace(/\n/g, '<br>')}</div><span class="msg-time">${time}</span>`;
+  } else {
+    div.innerHTML = `<div class="msg-bubble">${text}</div><span class="msg-time">${time}</span>`;
+  }
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="msg-bubble typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function hideTyping() {
+  document.getElementById('typing-indicator')?.remove();
+}
+
+async function processAIMessage(text) {
+  showTyping();
+
+  // Build context
+  const txs = await fetchTransactions();
+  const debts = await fetchDebts();
+  const now = new Date();
+  const monthTxs = txs.filter(t => { const d = new Date(t.date || t.created_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+  const income = monthTxs.filter(t => t.type === 'income').reduce((a, t) => a + t.amount, 0);
+  const expense = monthTxs.filter(t => t.type === 'expense').reduce((a, t) => a + t.amount, 0);
+  const totalDebt = debts.reduce((a, d) => a + (d.total_amount - d.paid_amount), 0);
+
+  const context = `
+Dados financeiros do usuário:
+- Mês atual: ${now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+- Entradas este mês: R$ ${income.toFixed(2)}
+- Saídas este mês: R$ ${expense.toFixed(2)}
+- Saldo: R$ ${(income - expense).toFixed(2)}
+- Total em dívidas: R$ ${totalDebt.toFixed(2)}
+- Dívidas: ${debts.map(d => `${d.name} (total: R$${d.total_amount}, pago: R$${d.paid_amount}, restante: R$${d.total_amount - d.paid_amount})`).join('; ') || 'nenhuma'}
+- Últimas transações: ${txs.slice(0, 10).map(t => `${t.description} ${t.type === 'income' ? '+' : '-'}R$${t.amount} em ${t.date}`).join('; ')}
+`;
+
+  const systemPrompt = `Você é o assistente financeiro do app CAPITA FINANÇAS. Fale em português brasileiro, de forma direta e simpática.
+
+${context}
+
+Você pode:
+1. Responder perguntas sobre os dados financeiros do usuário
+2. Registrar transações — quando o usuário mencionar um gasto ou entrada, SEMPRE pergunte confirmação e retorne JSON especial no formato:
+   [AÇÃO:TRANSAÇÃO] {"type":"expense","description":"...","amount":0.00,"date":"YYYY-MM-DD","category":"food|transport|health|education|housing|entertainment|salary|investment|other"}
+3. Registrar dívidas — quando o usuário mencionar uma dívida, retorne:
+   [AÇÃO:DÍVIDA] {"name":"...","total_amount":0.00,"paid_amount":0.00,"note":"..."}
+4. Registrar pagamento de dívida — quando o usuário disser que pagou, retorne:
+   [AÇÃO:PAGAMENTO] {"debt_name":"...","amount":0.00,"note":"..."}
+
+Seja proativo com insights financeiros. Se detectar um gasto descrito em linguagem natural, extraia os dados e confirme com o usuário antes de salvar.`;
+
+  try {
+    let reply = '';
+
+    if (openaiKey) {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${openaiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: text }],
+          temperature: 0.7,
+          max_tokens: 500
+        })
+      });
+      const data = await res.json();
+      reply = data.choices?.[0]?.message?.content || 'Não consegui processar sua mensagem.';
+    } else {
+      reply = offlineAIResponse(text, { income, expense, totalDebt, txs, debts });
+    }
+
+    hideTyping();
+
+    // Process actions
+    if (reply.includes('[AÇÃO:TRANSAÇÃO]')) {
+      const jsonMatch = reply.match(/\[AÇÃO:TRANSAÇÃO\]\s*(\{.*?\})/s);
+      if (jsonMatch) {
+        const tx = JSON.parse(jsonMatch[1]);
+        const displayReply = reply.replace(/\[AÇÃO:TRANSAÇÃO\]\s*\{.*?\}/s, '').trim();
+        addMessage('ai', displayReply || `Confirma registrar: ${tx.description} — ${tx.type === 'income' ? '+' : '-'}${brl(tx.amount)} em ${tx.date}?`);
+        // Auto-save after showing
+        await sleep(500);
+        if (demoMode) {
+          demoData.transactions.unshift({ id: Date.now().toString(), ...tx, created_at: new Date().toISOString() });
+          saveDemoData();
+        } else if (supabase && currentUser) {
+          await supabase.from('transactions').insert({ user_id: currentUser.id, ...tx });
+        }
+        addMessage('ai', `✓ Transação registrada com sucesso!`);
+        loadDashboard();
+        return;
+      }
+    }
+
+    if (reply.includes('[AÇÃO:DÍVIDA]')) {
+      const jsonMatch = reply.match(/\[AÇÃO:DÍVIDA\]\s*(\{.*?\})/s);
+      if (jsonMatch) {
+        const d = JSON.parse(jsonMatch[1]);
+        const displayReply = reply.replace(/\[AÇÃO:DÍVIDA\]\s*\{.*?\}/s, '').trim();
+        addMessage('ai', displayReply || `Vou registrar a dívida: ${d.name} — ${brl(d.total_amount)}`);
+        await sleep(300);
+        if (demoMode) {
+          demoData.debts.unshift({ id: Date.now().toString(), ...d, created_at: new Date().toISOString() });
+          saveDemoData();
+        } else if (supabase && currentUser) {
+          await supabase.from('debts').insert({ user_id: currentUser.id, ...d });
+        }
+        addMessage('ai', `✓ Dívida de ${brl(d.total_amount)} com ${d.name} registrada!`);
+        loadDashboard();
+        return;
+      }
+    }
+
+    if (reply.includes('[AÇÃO:PAGAMENTO]')) {
+      const jsonMatch = reply.match(/\[AÇÃO:PAGAMENTO\]\s*(\{.*?\})/s);
+      if (jsonMatch) {
+        const p = JSON.parse(jsonMatch[1]);
+        const displayReply = reply.replace(/\[AÇÃO:PAGAMENTO\]\s*\{.*?\}/s, '').trim();
+        const debt = debts.find(d => d.name.toLowerCase().includes(p.debt_name.toLowerCase()));
+        if (debt) {
+          const newPaid = debt.paid_amount + p.amount;
+          if (demoMode) {
+            const d = demoData.debts.find(x => x.id === debt.id);
+            if (d) { d.paid_amount = newPaid; if (p.note) d.note = p.note; }
+            demoData.transactions.unshift({ id: Date.now().toString(), type: 'expense', description: `Pagamento — ${debt.name}`, amount: p.amount, date: fmt(new Date()), category: 'other', created_at: new Date().toISOString() });
+            saveDemoData();
+          } else if (supabase && currentUser) {
+            await supabase.from('debts').update({ paid_amount: newPaid }).eq('id', debt.id);
+            await supabase.from('transactions').insert({ user_id: currentUser.id, type: 'expense', description: `Pagamento — ${debt.name}`, amount: p.amount, date: fmt(new Date()), category: 'other' });
+          }
+          addMessage('ai', displayReply || `✓ Pagamento de ${brl(p.amount)} para ${debt.name} registrado! Restante: ${brl(debt.total_amount - newPaid)}`);
+          loadDashboard();
+          return;
+        }
+      }
+    }
+
+    addMessage('ai', reply);
+  } catch (err) {
+    hideTyping();
+    addMessage('ai', 'Ocorreu um erro ao processar sua mensagem. Verifique sua conexão.');
+  }
+}
+
+function offlineAIResponse(text, { income, expense, totalDebt, txs, debts }) {
+  const t = text.toLowerCase();
+
+  if (t.includes('saldo') || t.includes('quanto tenho')) {
+    return `Seu saldo este mês é de **${brl(income - expense)}**.\n\nEntradas: ${brl(income)}\nSaídas: ${brl(expense)}`;
+  }
+  if (t.includes('gastei') || t.includes('gasto') || t.includes('saídas')) {
+    return `Você gastou **${brl(expense)}** este mês até agora.`;
+  }
+  if (t.includes('salário') || t.includes('entradas') || t.includes('receita')) {
+    return `Suas entradas este mês somam **${brl(income)}**.`;
+  }
+  if (t.includes('dívida') && (t.includes('tenho') || t.includes('registr'))) {
+    return `Para registrar uma dívida, adicione as informações e eu vou salvar. Você pode usar o botão "+ Nova" na aba Dívidas, ou descrever aqui:\n\n"Tenho uma dívida de R$ X com [nome do credor]"`;
+  }
+  if (t.includes('paguei') || t.includes('pagar')) {
+    return `Para registrar um pagamento de dívida, vá na aba Dívidas e toque em "Registrar pagamento". Ou me diga: "Paguei R$ X da dívida com [nome]".`;
+  }
+
+  // Extract amount from text
+  const amountMatch = text.match(/R\$\s*([\d.,]+)|(\d+[.,]\d{2})\b|(\d{2,})\s*reais/i);
+  if (amountMatch) {
+    const amount = parseFloat((amountMatch[1] || amountMatch[2] || amountMatch[3]).replace(',', '.'));
+    return `Percebi um valor de **${brl(amount)}** na sua mensagem. Quer registrar como:\n\n1. Saída (gasto)\n2. Entrada (receita)\n3. Dívida\n\nMe fale o tipo e eu registro! Ou use o botão "+" na navegação para adicionar manualmente.`;
+  }
+
+  return `Entendi! Para usar o assistente com IA completa, adicione sua chave OpenAI nas configurações.\n\nPor enquanto posso responder sobre:\n• Seu saldo atual\n• Seus gastos e entradas\n• Suas dívidas\n\nO que quer saber?`;
+}
+
+// ══════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════
+function switchTab(tab) {
+  const tabs = ['home', 'transactions', 'debts', 'ai', 'upload'];
+  tabs.forEach(t => {
+    const el = document.getElementById(`tab-${t}`);
+    if (el) el.style.display = 'none';
+  });
+  const target = document.getElementById(`tab-${tab}`);
+  if (target) {
+    if (tab === 'ai') target.style.display = 'flex';
+    else { target.style.display = 'block'; }
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const navBtn = document.getElementById(`nav-${tab}`);
+  if (navBtn) navBtn.classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════
+function openModal(id) {
+  // Set default date
+  if (id === 'tx-modal') {
+    document.getElementById('tx-date').value = fmt(new Date());
+  }
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// FAB click
+document.querySelector('.nav-fab').addEventListener('click', () => switchTab('upload'));
+
+// ══════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════
+function brl(n) {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n || 0);
+}
+
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ══════════════════════════════════════════════
+//  START
+// ══════════════════════════════════════════════
+checkAuth();
+</script>
+</body>
+</html>
