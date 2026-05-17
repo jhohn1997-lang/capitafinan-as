@@ -658,7 +658,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 const STORAGE_KEY = 'nivel_config';
 const DEMO_KEY = 'nivel_demo_data';
 
-supabase = null;
+let _sb = null;
 let currentUser = null;
 let demoMode = false;
 let openaiKey = null;
@@ -697,7 +697,7 @@ window.addEventListener('load', async () => {
     if (cfg.url && cfg.key) {
       openaiKey = cfg.openaiKey || null;
       initSupabase(cfg.url, cfg.key);
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await _sb.auth.getSession();
       if (session) {
         currentUser = session.user;
         showScreen('main-screen');
@@ -783,7 +783,7 @@ function fmt(d) { return d.toISOString().split('T')[0]; }
 // ══════════════════════════════════════════════
 document.getElementById('btn-google-login').addEventListener('click', async () => {
   if (!supabase) { showScreen('setup-screen'); return; }
-  const { error } = await supabase.auth.signInWithOAuth({
+  const { error } = await _sb.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.href }
   });
@@ -793,7 +793,7 @@ document.getElementById('btn-google-login').addEventListener('click', async () =
 // Listen auth change
 async function checkAuth() {
   if (!supabase) return;
-  supabase.auth.onAuthStateChange((event, session) => {
+  _sb.auth.onAuthStateChange((event, session) => {
     if (session) {
       currentUser = session.user;
       showScreen('main-screen');
@@ -811,7 +811,7 @@ async function ensureSchema() {
   // Attempt simple upsert to check if tables exist — if not, user needs to run SQL
   // We'll show guide toast
   try {
-    await supabase.from('transactions').select('id').limit(1);
+    await _sb.from('transactions').select('id').limit(1);
   } catch {
     toast('Execute o SQL de setup no Supabase (ver documentação)', 'error');
   }
@@ -969,7 +969,7 @@ async function fetchTransactions() {
   if (demoMode) return demoData.transactions.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   if (!supabase || !currentUser) return [];
   try {
-    const { data, error } = await supabase.from('transactions').select('*').eq('user_id', currentUser.id).order('date', { ascending: false }).limit(200);
+    const { data, error } = await _sb.from('transactions').select('*').eq('user_id', currentUser.id).order('date', { ascending: false }).limit(200);
     if (error) throw error;
     return data || [];
   } catch { return []; }
@@ -1004,7 +1004,7 @@ async function saveTx() {
     demoData.transactions.unshift({ id: Date.now().toString(), type, description: desc, amount, date, category, created_at: new Date().toISOString() });
     saveDemoData();
   } else {
-    const { error } = await supabase.from('transactions').insert({ user_id: currentUser.id, type, description: desc, amount, date, category });
+    const { error } = await _sb.from('transactions').insert({ user_id: currentUser.id, type, description: desc, amount, date, category });
     if (error) { toast('Erro ao salvar: ' + error.message, 'error'); return; }
   }
 
@@ -1020,7 +1020,7 @@ async function fetchDebts() {
   if (demoMode) return demoData.debts;
   if (!supabase || !currentUser) return [];
   try {
-    const { data, error } = await supabase.from('debts').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+    const { data, error } = await _sb.from('debts').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
     if (error) throw error;
     return data || [];
   } catch { return []; }
@@ -1070,7 +1070,7 @@ async function saveDebt() {
     demoData.debts.unshift({ id: Date.now().toString(), name, total_amount: total, paid_amount: paid, note, created_at: new Date().toISOString() });
     saveDemoData();
   } else {
-    const { error } = await supabase.from('debts').insert({ user_id: currentUser.id, name, total_amount: total, paid_amount: paid, note });
+    const { error } = await _sb.from('debts').insert({ user_id: currentUser.id, name, total_amount: total, paid_amount: paid, note });
     if (error) { toast('Erro: ' + error.message, 'error'); return; }
   }
 
@@ -1104,9 +1104,9 @@ async function confirmPayment() {
     const d = debts.find(x => x.id === currentDebtId);
     if (!d) return;
     const newPaid = d.paid_amount + amount;
-    const { error } = await supabase.from('debts').update({ paid_amount: newPaid, note: note || d.note }).eq('id', currentDebtId);
+    const { error } = await _sb.from('debts').update({ paid_amount: newPaid, note: note || d.note }).eq('id', currentDebtId);
     if (error) { toast('Erro: ' + error.message, 'error'); return; }
-    await supabase.from('transactions').insert({ user_id: currentUser.id, type: 'expense', description: `Pagamento — ${d.name}`, amount, date: fmt(new Date()), category: 'other' });
+    await _sb.from('transactions').insert({ user_id: currentUser.id, type: 'expense', description: `Pagamento — ${d.name}`, amount, date: fmt(new Date()), category: 'other' });
   }
 
   closeModal('pay-modal');
@@ -1166,7 +1166,7 @@ async function processUpload(file) {
           if (demoMode) {
             demoData.transactions.push({ id: Date.now().toString() + Math.random(), ...tx, created_at: new Date().toISOString() });
           } else if (supabase && currentUser) {
-            await supabase.from('transactions').insert({ user_id: currentUser.id, ...tx });
+            await _sb.from('transactions').insert({ user_id: currentUser.id, ...tx });
           }
           imported++;
         }
@@ -1183,7 +1183,7 @@ async function processUpload(file) {
             if (amount && parts[1]) {
               const tx = { type: amount < 0 ? 'expense' : 'income', description: parts[1].replace(/"/g, '').trim(), amount: Math.abs(amount), date: parts[0]?.trim() || fmt(new Date()), category: 'other' };
               if (demoMode) { demoData.transactions.push({ id: Date.now().toString() + Math.random(), ...tx, created_at: new Date().toISOString() }); imported++; }
-              else if (supabase && currentUser) { await supabase.from('transactions').insert({ user_id: currentUser.id, ...tx }); imported++; }
+              else if (supabase && currentUser) { await _sb.from('transactions').insert({ user_id: currentUser.id, ...tx }); imported++; }
             }
           }
         }
@@ -1362,7 +1362,7 @@ Seja proativo com insights financeiros. Se detectar um gasto descrito em linguag
           demoData.transactions.unshift({ id: Date.now().toString(), ...tx, created_at: new Date().toISOString() });
           saveDemoData();
         } else if (supabase && currentUser) {
-          await supabase.from('transactions').insert({ user_id: currentUser.id, ...tx });
+          await _sb.from('transactions').insert({ user_id: currentUser.id, ...tx });
         }
         addMessage('ai', `✓ Transação registrada com sucesso!`);
         loadDashboard();
@@ -1381,7 +1381,7 @@ Seja proativo com insights financeiros. Se detectar um gasto descrito em linguag
           demoData.debts.unshift({ id: Date.now().toString(), ...d, created_at: new Date().toISOString() });
           saveDemoData();
         } else if (supabase && currentUser) {
-          await supabase.from('debts').insert({ user_id: currentUser.id, ...d });
+          await _sb.from('debts').insert({ user_id: currentUser.id, ...d });
         }
         addMessage('ai', `✓ Dívida de ${brl(d.total_amount)} com ${d.name} registrada!`);
         loadDashboard();
@@ -1403,8 +1403,8 @@ Seja proativo com insights financeiros. Se detectar um gasto descrito em linguag
             demoData.transactions.unshift({ id: Date.now().toString(), type: 'expense', description: `Pagamento — ${debt.name}`, amount: p.amount, date: fmt(new Date()), category: 'other', created_at: new Date().toISOString() });
             saveDemoData();
           } else if (supabase && currentUser) {
-            await supabase.from('debts').update({ paid_amount: newPaid }).eq('id', debt.id);
-            await supabase.from('transactions').insert({ user_id: currentUser.id, type: 'expense', description: `Pagamento — ${debt.name}`, amount: p.amount, date: fmt(new Date()), category: 'other' });
+            await _sb.from('debts').update({ paid_amount: newPaid }).eq('id', debt.id);
+            await _sb.from('transactions').insert({ user_id: currentUser.id, type: 'expense', description: `Pagamento — ${debt.name}`, amount: p.amount, date: fmt(new Date()), category: 'other' });
           }
           addMessage('ai', displayReply || `✓ Pagamento de ${brl(p.amount)} para ${debt.name} registrado! Restante: ${brl(debt.total_amount - newPaid)}`);
           loadDashboard();
